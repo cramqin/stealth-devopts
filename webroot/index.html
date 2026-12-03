@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Stealth DevOpts</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-title">
+      <h1>Stealth DevOpts</h1>
+      <span class="version-pill">v1.0.0</span>
+    </div>
+    <div class="badges">
+      <span id="badge-daemon" class="badge badge-muted">Checking...</span>
+      <span id="badge-spoof" class="badge badge-muted">--</span>
+      <span id="badge-engine" class="badge badge-muted">--</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="status" role="tab">Status</button>
+    <button class="tab" data-tab="apps" role="tab">Apps <span id="tab-app-count" class="count-pill">0</span></button>
+    <button class="tab" data-tab="config" role="tab">Config</button>
+    <button class="tab" data-tab="logs" role="tab">Logs</button>
+  </nav>
+
+  <main class="container">
+    <!-- STATUS TAB -->
+    <section id="panel-status" class="panel active">
+      <div class="card">
+        <div class="card-header">
+          <h2>Native Daemon</h2>
+          <button id="btn-refresh-status" class="btn btn-sm btn-ghost">Refresh</button>
+        </div>
+        <div class="kv-grid">
+          <div class="kv">
+            <span class="k">Process</span>
+            <span id="st-daemon" class="v">--</span>
+          </div>
+          <div class="kv">
+            <span class="k">Spoof State</span>
+            <span id="st-spoof" class="v">--</span>
+          </div>
+          <div class="kv">
+            <span class="k">Event Engine</span>
+            <span id="st-watchers" class="v">--</span>
+          </div>
+          <div class="kv">
+            <span class="k">Protected Apps</span>
+            <span id="st-pkgs" class="v">--</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-reload" class="btn btn-secondary">Reload</button>
+          <button id="btn-restore" class="btn btn-secondary">Force Restore</button>
+          <button id="btn-restart" class="btn btn-primary">Restart Daemon</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Live System Settings</h2>
+        </div>
+        <div class="settings-list">
+          <div class="setting-row">
+            <code>global:development_settings_enabled</code>
+            <span id="val-dev" class="val-pill">--</span>
+          </div>
+          <div class="setting-row">
+            <code>global:adb_enabled</code>
+            <span id="val-adb" class="val-pill">--</span>
+          </div>
+          <div class="setting-row">
+            <code>global:adb_wifi_enabled</code>
+            <span id="val-wifi-adb" class="val-pill">--</span>
+          </div>
+        </div>
+        <p class="hint">Active keys: <code id="st-keys">--</code></p>
+        <p class="hint">Android API: <code id="st-sdk">--</code> · App inotify watches: <code id="st-watches">0</code></p>
+      </div>
+    </section>
+
+    <!-- APPS TAB -->
+    <section id="panel-apps" class="panel">
+      <div class="card">
+        <div class="search-row">
+          <input id="app-search" type="search" placeholder="Search packages..." autocomplete="off" />
+          <label class="chip-toggle">
+            <input id="filter-selected" type="checkbox" />
+            <span>Selected</span>
+          </label>
+        </div>
+        <div class="add-row">
+          <input id="custom-pkg" type="text" placeholder="Add custom package (e.g. com.example.app)" autocomplete="off" />
+          <button id="btn-add-pkg" class="btn btn-secondary btn-sm">Add</button>
+        </div>
+        <div id="app-list" class="app-list">
+          <div class="empty-state">Loading installed packages...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONFIG TAB -->
+    <section id="panel-config" class="panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Presets</h2>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-sm btn-ghost preset-btn" data-preset="all">All 3 Keys (Default)</button>
+          <button class="btn btn-sm btn-ghost preset-btn" data-preset="devonly">Dev Options Only</button>
+          <button class="btn btn-sm btn-ghost preset-btn" data-preset="android17">Android 17 Stock</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Parameters</h2>
+        </div>
+        <form id="config-form" class="form-grid">
+          <label class="field">
+            <span>Active Check (s)</span>
+            <input id="cfg-POLL" type="number" min="1" max="60" value="2" />
+          </label>
+          <label class="field">
+            <span>Restore Delay (s)</span>
+            <input id="cfg-RESTORE_DELAY" type="number" min="0" max="120" value="3" />
+          </label>
+          <label class="field field-full">
+            <span>Launch Grace (s)</span>
+            <input id="cfg-LAUNCH_GRACE" type="number" min="0" max="120" value="10" />
+          </label>
+
+          <label class="switch-row">
+            <div>
+              <div class="switch-title">Hold While Running</div>
+              <div class="switch-sub">Stay spoofed while listed app stays alive in background</div>
+            </div>
+            <input id="cfg-HOLD_WHILE_RUNNING" type="checkbox" class="toggle" />
+          </label>
+
+          <label class="switch-row">
+            <div>
+              <div class="switch-title">Keep ADB Enabled</div>
+              <div class="switch-sub">Do not turn off USB / Wireless ADB (avoids dropping sessions)</div>
+            </div>
+            <input id="cfg-KEEP_ADB_ON" type="checkbox" class="toggle" />
+          </label>
+
+          <label class="switch-row">
+            <div>
+              <div class="switch-title">Strict Write Verification</div>
+              <div class="switch-sub">Re-read every setting after writing (slightly slower)</div>
+            </div>
+            <input id="cfg-VERIFY_WRITES" type="checkbox" class="toggle" />
+          </label>
+
+          <label class="field field-full">
+            <span>KEYS (leave blank for all 3 default keys)</span>
+            <input id="cfg-KEYS" type="text" placeholder="global:development_settings_enabled global:adb_enabled global:adb_wifi_enabled" />
+          </label>
+
+          <button type="submit" class="btn btn-primary btn-full">Save &amp; Apply Config</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- LOGS TAB -->
+    <section id="panel-logs" class="panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Daemon Log</h2>
+          <div class="btn-row-inline">
+            <button id="btn-refresh-logs" class="btn btn-sm btn-ghost">Refresh</button>
+            <button id="btn-clear-logs" class="btn btn-sm btn-danger">Clear</button>
+          </div>
+        </div>
+        <pre id="log-output" class="log-box">Loading logs...</pre>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

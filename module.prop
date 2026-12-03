@@ -1,0 +1,7 @@
+id=stealth_devopts
+name=Stealth DevOpts
+version=1.0.0
+versionCode=100
+author=cramqin
+description=Zero-polling native ARM64 KernelSU/Magisk module that hides Developer options & ADB from selected apps using Linux netlink + inotify events. No hooks, no injection, 0% idle CPU.
+updateJson=https://raw.githubusercontent.com/cramqin/stealth-devopts/main/update.json
