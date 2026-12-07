@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0",
-  "versionCode": 100,
+  "version": "1.0.1",
+  "versionCode": 101,
   "zipUrl": "https://github.com/cramqin/stealth-devopts/releases/latest/download/stealth-devopts.zip",
   "changelog": "https://raw.githubusercontent.com/cramqin/stealth-devopts/main/changelog.md"
 }

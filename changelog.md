@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.1
+- **Strict Foreground-Only Spoofing**: Ignores silent background app wakes (FCM push notifications, WorkManager jobs, background sync) by checking display backlight state, `/proc/<pid>/oom_score_adj`, and WindowManager foreground focus before spoofing.
+- **No Phantom ADB Drops**: Background wakes no longer trigger brief 10-second spoofs or drop active ADB sessions.
+- **Foreground-Only `logcat` Filter**: Removed `am_proc_start` from optional `logcat` triggers, keeping only foreground activity events (`wm_create_activity`, `am_create_activity`, `wm_set_resumed_activity`, `wm_task_to_front`).
+
 ## v1.0.0
 - **Zero-Polling Native ARM64 C Daemon (`bin/stealth-devopts`, ~24 KB, <2 MB RAM)**:
   - Sleeps in `epoll_wait(..., -1)` with **0% idle CPU and zero wakeups** when no protected app is open.

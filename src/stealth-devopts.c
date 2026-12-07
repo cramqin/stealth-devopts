@@ -627,6 +627,72 @@ static bool comm_might_match_pkg(const char *comm) {
     return false;
 }
 
+static char g_backlight_path[256] = "";
+static bool g_backlight_probed = false;
+
+static void find_backlight_path(void) {
+    if (g_backlight_probed) return;
+    g_backlight_probed = true;
+    DIR *dir = opendir("/sys/class/backlight");
+    if (!dir) return;
+    struct dirent *de;
+    while ((de = readdir(dir)) != NULL) {
+        if (de->d_name[0] == '.') continue;
+        char candidate[256];
+        snprintf(candidate, sizeof(candidate), "/sys/class/backlight/%s/brightness", de->d_name);
+        if (access(candidate, R_OK) == 0) {
+            strncpy(g_backlight_path, candidate, sizeof(g_backlight_path) - 1);
+            break;
+        }
+    }
+    closedir(dir);
+}
+
+static bool is_screen_on(void) {
+    find_backlight_path();
+    if (g_backlight_path[0]) {
+        int fd = open(g_backlight_path, O_RDONLY);
+        if (fd >= 0) {
+            char buf[32];
+            ssize_t n = read(fd, buf, sizeof(buf) - 1);
+            close(fd);
+            if (n > 0) {
+                buf[n] = '\0';
+                return atoi(buf) > 0;
+            }
+        }
+    }
+    char out[128] = "";
+    if (run_cmd_capture("/system/bin/dumpsys power 2>/dev/null | grep -m1 -E 'mWakefulness=|Display Power: state='", out, sizeof(out)) == 0 && out[0]) {
+        if (strstr(out, "Asleep") || strstr(out, "Dozing") || strstr(out, "state=OFF")) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static int read_oom_score_adj(pid_t pid) {
+    char path[64], buf[32];
+    snprintf(path, sizeof(path), "/proc/%d/oom_score_adj", pid);
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) return 0;
+    ssize_t n = read(fd, buf, sizeof(buf) - 1);
+    close(fd);
+    if (n <= 0) return 0;
+    buf[n] = '\0';
+    return atoi(buf);
+}
+
+static bool is_foreground_spawn(pid_t pid) {
+    if (!is_screen_on()) return false;
+    if (read_oom_score_adj(pid) > 200) return false;
+    if (top_pkg_is_listed(NULL, 0)) return true;
+    /* Brief wait in case WindowManager updates mFocusedApp right after Zygote setArgV0 */
+    usleep(80000);
+    if (read_oom_score_adj(pid) > 200) return false;
+    return top_pkg_is_listed(NULL, 0);
+}
+
 static void handle_netlink_events(void) {
     char buf[4096] __attribute__((aligned(NLMSG_ALIGNTO)));
     for (;;) {
@@ -661,6 +727,7 @@ static void handle_netlink_events(void) {
             cmdline[n] = '\0';
 
             if (find_pkg_exact(cmdline) >= 0) {
+                if (!is_foreground_spawn(target_pid)) continue;
                 time_t now = mono_sec();
                 char reason[200];
                 snprintf(reason, sizeof(reason), "netlink:%s", cmdline);
@@ -711,7 +778,7 @@ static void start_logcat(void) {
         close(pipefd[0]);
         close(pipefd[1]);
         execl("/system/bin/logcat", "logcat", "-b", "events", "-T", "1", "-v", "brief", "-s",
-              "am_proc_start:I", "wm_create_activity:I", "am_create_activity:I",
+              "wm_create_activity:I", "am_create_activity:I",
               "wm_set_resumed_activity:I", "wm_task_to_front:I", (char *)NULL);
         _exit(127);
     }
@@ -798,8 +865,9 @@ static void handle_app_inotify(void) {
             if (now - g_pkg_last_inotify[pkg_idx] < 1) continue;
             g_pkg_last_inotify[pkg_idx] = now;
 
+            if (!is_screen_on()) continue;
+
             if (g_spoofed) {
-                g_last_hit = now;
                 continue;
             }
 

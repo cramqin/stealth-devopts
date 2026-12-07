@@ -10,7 +10,7 @@ SDK=$(getprop ro.build.version.sdk 2>/dev/null)
 [ -z "$SDK" ] && SDK=0
 
 ui_print "****************************************"
-ui_print "  Stealth DevOpts v1.0.0 (Zero-Polling)"
+ui_print "  Stealth DevOpts v1.0.1 (Zero-Polling)"
 ui_print "****************************************"
 
 case "$ARCH" in
